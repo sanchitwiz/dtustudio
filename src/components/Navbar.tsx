@@ -54,7 +54,7 @@ export default function Navbar() {
             <div className="flex items-center gap-8">
               <Link href="/dashboard" className="flex items-center gap-2">
                 <Calendar className="h-6 w-6 text-primary" />
-                <span className="text-xl font-bold">Service Booking</span>
+                <span className="text-xl font-bold">DTU Studio</span>
               </Link>
 
               {/* Desktop Navigation */}

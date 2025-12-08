@@ -5,7 +5,7 @@ import "./globals.css"
 import Navbar from "@/components/Navbar"
 
 export const metadata = {
-  title: "Service Scheduling",
+  title: "DTU Studio",
   description: "Photography and Videography Booking System",
 }
 
