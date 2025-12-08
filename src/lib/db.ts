@@ -8,10 +8,23 @@ if (!MONGODB_URI) {
 }
 
 // Use global object to persist connection in hot reload / multiple imports
-let cached = global.mongoose;
+interface MongooseCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+}
+
+declare global {
+  namespace NodeJS {
+    interface Global {
+      mongoose?: MongooseCache;
+    }
+  }
+}
+
+let cached = (global as any).mongoose as MongooseCache;
 
 if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
+  cached = (global as NodeJS.Global).mongoose = { conn: null, promise: null };
 }
 
 async function connectDB() {

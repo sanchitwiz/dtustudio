@@ -53,7 +53,6 @@ export default function AdminDashboard() {
       
       // Handle the new response structure
       const allBookings = response.data.bookings || [];
-      console.log('📋 Admin bookings:', allBookings);
       
       setBookings(allBookings);
 

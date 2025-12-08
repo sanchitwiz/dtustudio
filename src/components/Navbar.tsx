@@ -65,6 +65,12 @@ export default function Navbar() {
                 >
                   Dashboard
                 </Link>
+                <Link
+                  href="/my-bookings"
+                  className="text-sm font-medium transition-colors hover:text-primary"
+                >
+                  My Bookings
+                </Link>
                 {session?.user?.role === 'admin' && (
                   <Link
                     href="/admin"

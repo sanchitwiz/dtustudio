@@ -4,8 +4,12 @@ import { getServerSession } from 'next-auth';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import connectDB from '@/lib/db';
-import { User } from '@/models/User';
+
 import { authOptions } from '@/lib/auth';
+import { getUserModel } from '@/models/User';
+
+// In the authorize function:
+const User = getUserModel();
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().optional(),

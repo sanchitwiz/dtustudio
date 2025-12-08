@@ -63,9 +63,9 @@ export default function PDFPreviewPage({
     }
   };
 
-  const handleEdit = () => {
-    router.push(`/booking/edit/${id}`);
-  };
+  // const handleEdit = () => {
+  //   router.push(`/booking/edit/${id}`);
+  // };
 
   if (isLoading) {
     return (
@@ -162,10 +162,10 @@ export default function PDFPreviewPage({
               )}
             </Button>
             
-            <Button variant="outline" onClick={handleEdit} size="lg" className="gap-2">
+            {/* <Button variant="outline" onClick={handleEdit} size="lg" className="gap-2">
               <Edit className="h-4 w-4" />
               Edit Booking
-            </Button>
+            </Button> */}
           </div>
         </CardContent>
       </Card>

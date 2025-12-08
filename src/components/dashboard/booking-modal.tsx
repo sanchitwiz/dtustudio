@@ -24,7 +24,7 @@ import { Camera, Video, Clock } from 'lucide-react';
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  selectedDate: Date | null;
+  selectedDate: Date | undefined;
   selectedSlot: {
     slotIndex: number;
     slotTime: string;

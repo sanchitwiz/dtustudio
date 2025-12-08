@@ -1,4 +1,3 @@
-// app/dashboard/page.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -11,50 +10,105 @@ import axios from 'axios';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 
+const CACHE_PREFIX = 'slotCache_v1:';
+const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes - adjust if you like
+const keyForDate = (d: Date) => d.toISOString().split('T')[0];
+
 export default function DashboardPage() {
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
-  const [slots, setSlots] = useState<any[]>([]);
+  // lazy init selectedDate from localStorage (synchronous on first render)
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => {
+    try {
+      if (typeof window === 'undefined') return new Date(); // fallback
+      const saved = localStorage.getItem('selectedDate');
+      if (saved) return new Date(saved);
+    } catch (e) {
+      console.warn('read selectedDate error', e);
+    }
+    return new Date(); // default to today
+  });
+
+  // lazy init slots from cache for selectedDate (synchronous)
+  const [slots, setSlots] = useState<any[]>(() => {
+    try {
+      if (typeof window === 'undefined') return [];
+      const dateStr = keyForDate(selectedDate ?? new Date());
+      const cached = localStorage.getItem(CACHE_PREFIX + dateStr);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return parsed.slots || [];
+      }
+    } catch (e) {
+      console.warn('read slots cache error', e);
+    }
+    return [];
+  });
+
   const [isLoading, setIsLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState<{
-    slotIndex: number;
-    slotTime: string;
-  } | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<{ slotIndex: number; slotTime: string } | null>(null);
 
+  // background effect: when selectedDate changes, decide whether to fetch or just refresh in background
   useEffect(() => {
-    console.log('Dashboard useEffect fired, selectedDate:', selectedDate);
-    if (selectedDate) {
-      fetchSlotAvailability(selectedDate);
+    if (!selectedDate) return;
+
+    const dateStr = keyForDate(selectedDate);
+    const cacheKey = CACHE_PREFIX + dateStr;
+
+    // check cache freshness
+    let shouldFetch = true;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.fetchedAt && Date.now() - parsed.fetchedAt < CACHE_TTL_MS) {
+          // cache is fresh; no need to show loader, but still optionally refresh in background
+          shouldFetch = false;
+          // but refresh in background without loader
+          fetchAndCache(selectedDate, false);
+        }
+      }
+    } catch (e) {
+      console.warn('cache parse error', e);
     }
+
+    // If cache missing or stale, fetch and show loader
+    if (shouldFetch) fetchAndCache(selectedDate, true);
+
+    // persist selected date for future reloads
+    try {
+      localStorage.setItem('selectedDate', selectedDate.toISOString());
+    } catch (e) {
+      console.warn('save selectedDate error', e);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate]);
 
-  const fetchSlotAvailability = async (date: Date) => {
-    // Extract only YYYY-MM-DD format
-    const dateString = date.toISOString().split('T')[0]; // "2025-12-08"
-    
-    console.log('📅 Fetching slot availability for date:', dateString);
+  const fetchAndCache = async (date: Date, showLoader: boolean) => {
+    const dateString = keyForDate(date);
+    const cacheKey = CACHE_PREFIX + dateString;
 
-    setIsLoading(true);
+    if (showLoader) setIsLoading(true);
     try {
-      // Use the dateString, not the full ISO string
-      const response = await axios.get(
-        `/api/slots/availability?date=${dateString}`,
-        { withCredentials: true }
-      );
-      
-      console.log('✅ Received slots:', response.data.slots);
+      const resp = await axios.get(`/api/slots/availability?date=${dateString}`, { withCredentials: true });
+      const fetchedSlots = resp.data.slots || [];
+      setSlots(fetchedSlots);
 
-      setSlots(response.data.slots || []);
-    } catch (error: any) {
-      console.error('❌ Fetch error:', error);
-      
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ slots: fetchedSlots, fetchedAt: Date.now() }));
+      } catch (e) {
+        console.warn('cache write failed', e);
+      }
+    } catch (err: any) {
+      console.error('fetch error', err);
       toast.error('Failed to fetch slot availability', {
-        description: error.response?.data?.error || 'Please try again',
+        description: err?.response?.data?.error || 'Please try again',
       });
-      
-      setSlots([]); // Clear slots on error
+      // do not forcibly clear cached slots here — keep cache visible if present
+      // only clear UI if no cached slots exist
+      const cached = localStorage.getItem(cacheKey);
+      if (!cached) setSlots([]);
     } finally {
-      setIsLoading(false);
+      if (showLoader) setIsLoading(false);
     }
   };
 
@@ -67,9 +121,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Select a date and book your photography/videography slots
-        </p>
+        <p className="text-muted-foreground">Select a date and book your photography/videography slots</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -84,8 +136,9 @@ export default function DashboardPage() {
           <CardContent>
             <Calendar
               mode="single"
+              // some calendar components expect `null` instead of undefined
               selected={selectedDate}
-              onSelect={setSelectedDate}
+              onSelect={(d) => setSelectedDate(d ?? new Date())}
               disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
               className="rounded-md border"
             />
@@ -96,9 +149,7 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle>Available Slots</CardTitle>
             <CardDescription>
-              {selectedDate
-                ? format(selectedDate, 'EEEE, MMMM d, yyyy')
-                : 'Select a date to view slots'}
+              {selectedDate ? format(selectedDate, 'EEEE, MMMM d, yyyy') : 'Select a date to view slots'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -109,17 +160,11 @@ export default function DashboardPage() {
             ) : slots.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {slots.map((slot) => (
-                  <SlotCard
-                    key={slot.slotIndex}
-                    slot={slot}
-                    onBook={handleBookSlot}
-                  />
+                  <SlotCard key={slot.slotIndex} slot={slot} onBook={handleBookSlot} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                No slots available for this date
-              </div>
+              <div className="text-center py-12 text-muted-foreground">No slots available for this date</div>
             )}
           </CardContent>
         </Card>
@@ -131,7 +176,7 @@ export default function DashboardPage() {
           setIsModalOpen(false);
           setSelectedSlot(null);
         }}
-        selectedDate={selectedDate || null}
+        selectedDate={selectedDate}
         selectedSlot={selectedSlot}
       />
     </div>

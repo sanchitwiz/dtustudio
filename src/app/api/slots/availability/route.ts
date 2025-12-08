@@ -12,13 +12,9 @@ export async function GET(req: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-
-    console.log("🎯 API is called");
     
     const { searchParams } = new URL(req.url);
     const dateParam = searchParams.get('date'); // "2025-12-08"
-
-    console.log('📅 Received date parameter:', dateParam);
 
     if (!dateParam) {
       return NextResponse.json(
@@ -31,8 +27,6 @@ export async function GET(req: NextRequest) {
 
     // Pass the date string directly
     const slotAvailability = await getSlotAvailability(dateParam);
-
-    console.log('✅ Slot availability result:', slotAvailability);
     
     return NextResponse.json({ slots: slotAvailability }, { status: 200 });
   } catch (error) {

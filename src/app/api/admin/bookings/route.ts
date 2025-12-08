@@ -36,15 +36,10 @@ export async function GET(req: NextRequest) {
       query.eventDate = dateISOString;
     }
 
-    console.log('📋 Admin fetching bookings with query:', query);
-
     // Fetch bookings
     const bookings = await Booking.find(query)
       .populate('requesterId', 'email name')
       .sort({ createdAt: -1 })
-      .lean();
-
-    console.log('✅ Found', bookings.length, 'bookings');
 
     return NextResponse.json({ 
       success: true,

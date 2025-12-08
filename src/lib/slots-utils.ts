@@ -109,12 +109,12 @@ export async function getSlotAvailability(dateInput: Date | string) {
     });
   });
 
-  console.log('✅ Final availability:', slotAvailability.map(s => ({
-    slot: s.slotIndex,
-    time: s.slotTime,
-    photoBooked: s.photographerBooked,
-    videoBooked: s.videographerBooked,
-  })));
+  // console.log('✅ Final availability:', slotAvailability.map(s => ({
+  //   slot: s.slotIndex,
+  //   time: s.slotTime,
+  //   photoBooked: s.photographerBooked,
+  //   videoBooked: s.videographerBooked,
+  // })));
 
   return slotAvailability;
 }
