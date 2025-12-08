@@ -30,7 +30,6 @@ if (!cached) {
 async function connectDB() {
   // If already connected, reuse it
   if (cached.conn) {
-    console.log("🟢 [MongoDB] Using existing connection");
     return cached.conn;
   }
 
@@ -38,7 +37,6 @@ async function connectDB() {
   if (cached.promise) {
     console.log("🟡 [MongoDB] Awaiting existing connection promise");
   } else {
-    console.log("🔵 [MongoDB] Creating new connection...");
 
     const opts = {
       bufferCommands: false,
@@ -47,11 +45,9 @@ async function connectDB() {
     cached.promise = mongoose
       .connect(MONGODB_URI, opts)
       .then((mongoose) => {
-        console.log("🟢 [MongoDB] New connection established");
         return mongoose;
       })
       .catch((err) => {
-        console.error("🔴 [MongoDB] Connection error:", err);
         throw err;
       });
   }

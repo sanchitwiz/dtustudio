@@ -7,7 +7,7 @@ import { getToken } from "next-auth/jwt";
  * Rules:
  *  - Always redirect "/" -> "/dashboard" (so nobody can access "/")
  *  - Protect "/dashboard" (redirect unauthenticated users to sign-in)
- *  - Keep mustChangePassword flow
+ *  - Keep mustChangePassword flow (but allow visiting /change-password anytime if authenticated)
  */
 
 const SIGNIN_ROUTE = "/api/auth/signin";
@@ -25,6 +25,16 @@ export default async function middleware(req: NextRequest) {
   // 2) Read NextAuth token server-side
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
 
+  // 2.a) If request is for the change-password page:
+  //      - allow authenticated users to access it any number of times
+  //      - redirect unauthenticated users to sign-in
+  if (pathname.startsWith(CHANGE_PW_ROUTE)) {
+    if (!token) {
+      return NextResponse.redirect(new URL(SIGNIN_ROUTE, req.url));
+    }
+    return NextResponse.next();
+  }
+
   // 3) If user must change password, force them to the change page
   if (
     token?.mustChangePassword &&
@@ -34,12 +44,7 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL(CHANGE_PW_ROUTE, req.url));
   }
 
-  // 4) If change-password is not required, prevent accessing that page
-  if (!token?.mustChangePassword && pathname.startsWith(CHANGE_PW_ROUTE)) {
-    return NextResponse.redirect(new URL(DASHBOARD_ROUTE, req.url));
-  }
-
-  // 5) Protect /dashboard — redirect unauthenticated users to sign-in
+  // 4) Protect /dashboard — redirect unauthenticated users to sign-in
   if (pathname.startsWith(DASHBOARD_ROUTE) && !token) {
     return NextResponse.redirect(new URL(SIGNIN_ROUTE, req.url));
   }

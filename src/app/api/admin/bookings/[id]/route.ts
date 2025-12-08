@@ -89,27 +89,12 @@ export async function PATCH(
     const previousStatus = booking.status;
     const newStatus = validation.data.status;
 
-    console.log('🔄 Admin updating booking:', {
-      id: booking.id,
-      previousStatus,
-      newStatus,
-      updates: validation.data,
-    });
-
     // Check if status is changing to Rejected or Cancelled
     const isBeingCancelled = 
       newStatus && 
       (newStatus === 'Rejected' || newStatus === 'Cancelled') &&
       previousStatus !== 'Rejected' && 
       previousStatus !== 'Cancelled';
-
-    if (isBeingCancelled) {
-      console.log('🚫 Booking is being cancelled/rejected - slots will be freed');
-      console.log('  📅 Date:', booking.eventDate);
-      console.log('  🕐 Slots:', booking.startSlotIndex, 'to', booking.startSlotIndex + booking.durationInHours - 1);
-      console.log('  📷 Photography:', booking.requirements?.photography);
-      console.log('  🎥 Videography:', booking.requirements?.videography);
-    }
 
     // Update booking with admin fields
     Object.assign(booking, validation.data);
@@ -118,13 +103,7 @@ export async function PATCH(
     booking.updatedAt = new Date();
     
     await booking.save();
-
-    console.log('✅ Booking updated successfully:', {
-      id: booking.id,
-      newStatus: booking.status,
-      slotsFreed: isBeingCancelled,
-    });
-
+    
     // Return success with slot availability info
     return NextResponse.json(
       { 
