@@ -22,22 +22,37 @@ export default function DashboardPage() {
   } | null>(null);
 
   useEffect(() => {
+    console.log('Dashboard useEffect fired, selectedDate:', selectedDate);
     if (selectedDate) {
       fetchSlotAvailability(selectedDate);
     }
   }, [selectedDate]);
 
   const fetchSlotAvailability = async (date: Date) => {
+    // Extract only YYYY-MM-DD format
+    const dateString = date.toISOString().split('T')[0]; // "2025-12-08"
+    
+    console.log('📅 Fetching slot availability for date:', dateString);
+
     setIsLoading(true);
     try {
+      // Use the dateString, not the full ISO string
       const response = await axios.get(
-        `/api/slots/availability?date=${date.toISOString()}`
+        `/api/slots/availability?date=${dateString}`,
+        { withCredentials: true }
       );
-      setSlots(response.data.slots);
+      
+      console.log('✅ Received slots:', response.data.slots);
+
+      setSlots(response.data.slots || []);
     } catch (error: any) {
+      console.error('❌ Fetch error:', error);
+      
       toast.error('Failed to fetch slot availability', {
         description: error.response?.data?.error || 'Please try again',
       });
+      
+      setSlots([]); // Clear slots on error
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +106,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            ) : (
+            ) : slots.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {slots.map((slot) => (
                   <SlotCard
@@ -100,6 +115,10 @@ export default function DashboardPage() {
                     onBook={handleBookSlot}
                   />
                 ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                No slots available for this date
               </div>
             )}
           </CardContent>

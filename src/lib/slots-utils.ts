@@ -33,15 +33,48 @@ export function getConsecutiveSlotIndices(
   return indices;
 }
 
-export async function getSlotAvailability(date: Date) {
+// lib/slots-utils.ts
+export async function getSlotAvailability(dateInput: Date | string) {
   const Booking = getBookingModel();
-  const normalizedDate = new Date(date);
-  normalizedDate.setHours(0, 0, 0, 0);
+  
+  // Convert input to YYYY-MM-DD format
+  let dateString: string;
+  if (typeof dateInput === 'string') {
+    dateString = dateInput.split('T')[0];
+  } else {
+    dateString = dateInput.toISOString().split('T')[0];
+  }
 
+  // Create ISO string format that matches DB: "2025-12-08T00:00:00.000Z"
+  const dateISOString = dateString + 'T00:00:00.000Z';
+
+  console.log('🔍 Querying bookings for:', {
+    dateString,
+    dateISOString,
+  });
+
+  // Query for string match since eventDate is stored as string
   const bookings = await Booking.find({
-    bookingDate: normalizedDate,
-    status: { $ne: 'Cancelled' },
+    eventDate: dateISOString, // Compare as string
+    status: { $nin: ['Cancelled', 'Rejected'] },
   }).lean();
+
+  console.log('📋 Bookings found:', bookings.length);
+  
+  if (bookings.length > 0) {
+    console.log('📋 Booking details:');
+    bookings.forEach((b: any) => {
+      console.log('  -', {
+        id: b.id,
+        eventName: b.eventName,
+        eventDate: b.eventDate,
+        startSlot: b.startSlotIndex,
+        duration: b.durationInHours,
+        photography: b.requirements?.photography,
+        videography: b.requirements?.videography,
+      });
+    });
+  }
 
   const slotAvailability = TIME_SLOTS.map(slot => ({
     slotIndex: slot.index,
@@ -58,22 +91,35 @@ export async function getSlotAvailability(date: Date) {
       booking.durationInHours
     );
 
+    console.log(`🎯 Marking slots for booking ${booking.id}:`, slotIndices);
+
     slotIndices.forEach(index => {
       if (index >= 0 && index <= 7) {
-        if (booking.requirements.photography) {
+        if (booking.requirements?.photography) {
           slotAvailability[index].photographerBooked = true;
           slotAvailability[index].photographerBookingId = booking.id;
+          console.log(`  📷 Slot ${index} (${TIME_SLOTS[index].time}) - Photographer booked`);
         }
-        if (booking.requirements.videography) {
+        if (booking.requirements?.videography) {
           slotAvailability[index].videographerBooked = true;
           slotAvailability[index].videographerBookingId = booking.id;
+          console.log(`  🎥 Slot ${index} (${TIME_SLOTS[index].time}) - Videographer booked`);
         }
       }
     });
   });
 
+  console.log('✅ Final availability:', slotAvailability.map(s => ({
+    slot: s.slotIndex,
+    time: s.slotTime,
+    photoBooked: s.photographerBooked,
+    videoBooked: s.videographerBooked,
+  })));
+
   return slotAvailability;
 }
+
+
 
 export async function checkConsecutiveSlotsAvailability(
   date: Date,
@@ -119,6 +165,6 @@ export async function checkConsecutiveSlotsAvailability(
 
 export function normalizeDate(date: Date): Date {
   const normalized = new Date(date);
-  normalized.setHours(0, 0, 0, 0);
+  normalized.setUTCHours(0, 0, 0, 0);
   return normalized;
 }

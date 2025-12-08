@@ -1,0 +1,25 @@
+{
+    "eventName": "Yoga Day",
+    "speakersName": "Sanchit Vohra",
+    "speakersDesignation": "Shivam",
+    "awarenessEvent": "Yes",
+    "requirements": {
+      "photography": false,
+      "videography": true,
+      "editingHighlights": true,
+      "editingFull": true
+    },
+    "contactEmail": "sanchit@gmail.com",
+    "contactPhone": "8851248433",
+    "permissionForSocialMedia": true,
+    "copyrightRestrictions": "No restrictions",
+    "requesterName": "Sanchit",
+    "requesterDepartment": "ECE",
+    "requesterEmail": "sanchit@gmail.com",
+    "eventDate": "2025-12-08T09:25:46.658Z",
+    "eventStartTime": "09:30",
+    "eventEndTime": "15:30",
+    "startSlotIndex": 0,
+    "durationInHours": 6
+  }
+  

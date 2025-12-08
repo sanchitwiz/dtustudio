@@ -5,14 +5,14 @@ export interface IBooking extends Document {
   id: string;
   
   // Slot booking info
-  bookingDate: Date;
   startSlotIndex: number;
   durationInHours: number;
   
   // Core fields
   eventName: string;
   eventDate: string;
-  eventTime: string;
+  eventStartTime: string;
+  eventEndTime: string;
 
   // Speakers
   speakersName?: string;
@@ -44,15 +44,13 @@ export interface IBooking extends Document {
 
   // HOD / admin fields
   hodApproved: boolean;
+
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+  reasonForNotApproaval?: string;
+
   photographerAssigned: string;
   videographerAssigned: string;
   editorAssigned: string;
-
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
-  adminReason?: string;
-
-  // PDF
-  pdfUrl?: string;
 
   createdAt: Date;
   updatedAt: Date;
@@ -64,12 +62,6 @@ const BookingSchema = new Schema<IBooking>(
       type: String, 
       required: true, 
       unique: true,
-      index: true,
-    },
-    
-    bookingDate: { 
-      type: Date, 
-      required: true,
       index: true,
     },
     startSlotIndex: { 
@@ -87,11 +79,11 @@ const BookingSchema = new Schema<IBooking>(
 
     eventName: { type: String, required: true },
     eventDate: { type: String, required: true },
-    eventTime: { type: String, required: true },
+    eventStartTime: { type: String, required: true },
+    eventEndTime: { type: String, required: true },
 
     speakersName: { type: String, required: false },
     speakersDesignation: { type: String, required: false },
-
     awarenessEvent: { type: String, required: false },
 
     requirements: {
@@ -128,8 +120,7 @@ const BookingSchema = new Schema<IBooking>(
       index: true,
     },
 
-    adminReason: { type: String, default: '' },
-    pdfUrl: { type: String, required: false },
+    reasonForNotApproaval: { type: String, default: '' },
   },
   { timestamps: true }
 );

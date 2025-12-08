@@ -188,12 +188,15 @@ function CalendarDayButton({
     if (modifiers.focused) ref.current?.focus()
   }, [modifiers.focused])
 
+  const isoDay = day.date.toISOString().slice(0, 10)
+
   return (
     <Button
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString()}
+      // data-day={day.date.toLocaleDateString()}
+      data-day={isoDay}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&
